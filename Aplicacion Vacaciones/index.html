@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vacaciones 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE trabajo: herramienta interna de planificación, clara y sobria
+   IDEA el planificador anual de pared de la oficina, una fila por mes, un casillero por día
+   PICTURE el calendario dic 2026 – dic 2027 pintado con el color de quien está de vacaciones
+   COLOUR blanco, negro, rojo señal para choques, un gris; cada persona su color
+   TYPE Archivo ancho 800 para títulos + Archivo
+   LAYOUT título arriba, calendario a todo el ancho, debajo acceso y vacaciones en dos columnas; en teléfono se apilan */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#a0a0a0);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f3f3f3,#1a1a1a);--we:light-dark(#e9e9e9,#222);--red:#e4002b;--ok:light-dark(#0a7a3d,#4cd38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:8px solid var(--ink)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;font-weight:800;font-stretch:112%;margin:0 0 12px;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;margin:0}
+.sub{color:var(--mut);margin:0}
+.rules{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:14px}
+.rules b{font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;font-size:14px;color:var(--mut)}
+.banner{margin-top:12px;padding:8px 12px;font-size:14px;background:var(--soft);border-left:4px solid var(--ink)}
+.banner.err{border-color:var(--red)}
+.planner{border:1px solid var(--line);padding:12px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr);align-items:center;gap:8px}
+.row+.row{margin-top:3px}
+.mn{font-size:13px;font-weight:700;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px}
+.d{aspect-ratio:1/1.15;border-radius:2px;background:var(--soft);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--mut);border:0;padding:0;font-family:inherit;line-height:1;min-height:0}
+.can .d[data-k]{cursor:pointer}
+.d.we{background:var(--we)}
+.d.off{background:transparent;color:transparent}
+.d.past{background:repeating-linear-gradient(45deg,var(--soft) 0 3px,transparent 3px 6px);color:transparent}
+.d.v{color:#fff;font-weight:700}
+.d.sel{outline:2px solid var(--red);outline-offset:-2px}
+.d.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.hdr .d{background:none;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;flex:none}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px)}
+.panel{border-top:3px solid var(--ink);padding-top:14px}
+form{display:grid;gap:10px;margin-bottom:18px}
+form+form{border-top:1px solid var(--line);padding-top:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f3b{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select{font:16px Archivo,system-ui,sans-serif;padding:10px;border:1px solid var(--mut);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.msg{font-size:14px;padding:10px 12px;border-left:4px solid var(--line);background:var(--soft)}
+.msg:empty{display:none}
+.msg.err{border-color:var(--red)}
+.msg.good{border-color:var(--ok)}
+.msg ul{margin:0;padding-left:18px}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.figs div{background:var(--soft);padding:10px 12px}
+.figs b{display:block;font-size:clamp(26px,4vw,34px);font-weight:800;font-stretch:112%;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--ink);padding:6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.n{text-align:right}
+.nw{white-space:nowrap}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bad{color:var(--red);font-weight:700}
+.empty{color:var(--mut);font-size:15px;padding:12px 0}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:2.6em minmax(0,1fr);gap:4px}.days{gap:1px}.d{font-size:0}.planner{padding:6px}.f2,.f3{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Vacaciones 2027</h1>
+<p class="sub">Del 7 dic 2026 al 31 dic 2027. Nunca dos personas fuera al mismo tiempo, así siempre queda alguien en el trabajo.</p>
+<div class="rules"><span><b>Máx. 3 semanas</b> (21 días corridos) por solicitud</span><span><b>Sin fechas cruzadas</b> entre personas</span><span><b>No superar</b> los días que tiene cada uno</span></div>
+<div class="stat"><span id="status">Cargando…</span><span id="modeBox"></span></div>
+<div id="banner"></div>
+</div></header>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="planner" id="planner" aria-label="Calendario de vacaciones"></div>
+<div class="legend" id="legend"></div>
+<p class="note" id="plannerNote">Entra con tu nombre y PIN para cargar tus fechas.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div class="panel" id="access"></div>
+<div class="panel" id="vacPanel"></div>
+</div></section>
+<script src="config.js"></script>
+<script>
+{
+const START='2026-12-07',END='2027-12-31',MAXCAL=21;
+const COLORS=['#2f5bea','#1a9e5c','#f28c00','#8e44d9','#0097a7','#d81b78','#795548','#5b8c00','#c0392b','#34495e','#e67e22','#16a085'];
+const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=s=>{const d=pd(s);return d.getDate()+' '+MESES[d.getMonth()].toLowerCase()+' '+String(d.getFullYear()).slice(2)};
+const num=x=>Math.round(Number(x)*10)/10;
+
+const CFG=window.VAC_CONFIG||{};
+const API=String(CFG.appsScriptUrl||'').trim();
+const LIVE=!!API;
+let adminKey=null;
+
+let D={mode:'habiles',workers:[],vac:[]};
+let role=null; // null | {type:'admin'} | {type:'worker',id,pin}
+let editW=null,editV=null,pick=null,busy=false;
+
+const worker=id=>D.workers.find(w=>w.id===id);
+const color=id=>COLORS[Math.max(0,D.workers.findIndex(w=>w.id===id))%COLORS.length];
+function count(s,e,mode){let n=0;for(let d=pd(s);d<=pd(e);d.setDate(d.getDate()+1)){const w=d.getDay();if(mode==='corridos'||(w>0&&w<6))n++}return n}
+const used=(data,id,skip)=>data.vac.filter(v=>v.worker_id===id&&v.id!==skip).reduce((a,v)=>a+count(v.s,v.e,data.mode),0);
+function validate(data,wid,s,e,skip){
+  const err=[],w=data.workers.find(x=>x.id===wid);
+  if(!w)err.push('Elige un trabajador.');
+  if(!s||!e)return{err:err.concat('Indica las fechas de inicio y término.'),n:0};
+  if(e<s)return{err:err.concat('La fecha de término es anterior al inicio.'),n:0};
+  if(s<START||e>END)err.push('Las fechas deben estar entre el 7 dic 2026 y el 31 dic 2027.');
+  const cal=Math.round((pd(e)-pd(s))/864e5)+1,n=count(s,e,data.mode);
+  if(cal>MAXCAL)err.push('Son '+cal+' días corridos: el tope es 3 semanas (21 días corridos).');
+  if(n===0)err.push('El rango no incluye días que descontar.');
+  if(data.workers.length<2)err.push('Debe haber al menos 2 trabajadores para que siempre quede alguien en el trabajo.');
+  for(const v of data.vac){if(v.id===skip)continue;if(s<=v.e&&e>=v.s){const q=data.workers.find(x=>x.id===v.worker_id);err.push((v.worker_id===wid?'Ya tiene':'Se cruza con '+(q?q.name:'otra persona')+':')+' vacaciones del '+fmt(v.s)+' al '+fmt(v.e)+'.')}}
+  if(w){const left=num(w.days-used(data,wid,skip));if(n>left)err.push(w.name+' tiene '+left+' día(s) disponibles y esta solicitud usa '+n+'.')}
+  return{err,n,cal};
+}
+
+/* ---------- Conexión con la planilla de Google (Apps Script) ---------- */
+function clean(m){m=String(m||'');if(/fetch|network/i.test(m))return'Sin conexión con la planilla. Revisa tu internet.';return m}
+const ss={get(){try{return sessionStorage.getItem('vacAdm')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('vacAdm',v):sessionStorage.removeItem('vacAdm')}catch(e){}}};
+async function call(action,body){
+  let r;
+  try{r=body?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},body,adminKey?{adminKey}:{}))})
+              :await fetch(API+(API.includes('?')?'&':'?')+'action='+action,{cache:'no-store'})}
+  catch(e){throw new Error('Sin conexión con la planilla. Revisa tu internet.')}
+  let j;try{j=await r.json()}catch(e){throw new Error('La planilla no respondió bien. Revisa que el script esté implementado con acceso para "Cualquier usuario".')}
+  if(j.error)throw new Error(j.error);return j}
+const Sheet={
+  async load(){const d=await call('data');return{mode:d.mode,workers:d.workers.map(w=>({...w,days:Number(w.days)})),vac:d.vacations}},
+  async adminCheck(){adminKey=ss.get();if(!adminKey)return false;try{await call('admin_login',{});return true}catch(e){adminKey=null;ss.set(null);return false}},
+  async adminLogin(pw){adminKey=pw;try{await call('admin_login',{})}catch(e){adminKey=null;throw e}ss.set(pw)},
+  async adminLogout(){adminKey=null;ss.set(null)},
+  async workerLogin(id,pin){await call('worker_login',{worker_id:id,pin})},
+  async saveWorker(w){await call('worker_save',{id:w.id||'',name:w.name,days:w.days,pin:w.pin||''})},
+  async deleteWorker(id){await call('worker_delete',{id})},
+  async setMode(m){await call('set_mode',{mode:m})},
+  async saveVac(v){await call('vac_save',role.type==='admin'?{id:v.id||'',worker_id:v.worker_id,s:v.s,e:v.e}:{id:v.id||'',worker_id:role.id,pin:role.pin,s:v.s,e:v.e})},
+  async deleteVac(id){await call('vac_delete',role.type==='admin'?{id}:{id,worker_id:role.id,pin:role.pin})}
+};
+/* ---------- Modo demostración (sin base de datos, solo este navegador) ---------- */
+const Demo={
+  k:'vac2027demo',
+  st(){try{const x=JSON.parse(localStorage.getItem(this.k));if(x&&Array.isArray(x.workers))return x}catch(e){}
+    return{mode:'habiles',workers:[{id:'w1',name:'Ana Rojas',days:15,pin:'1111'},{id:'w2',name:'Carlos Muñoz',days:20,pin:'2222'},{id:'w3',name:'Daniela Soto',days:15,pin:'3333'}],vac:[{id:'v1',worker_id:'w1',s:'2027-01-04',e:'2027-01-22'},{id:'v2',worker_id:'w2',s:'2027-02-01',e:'2027-02-19'},{id:'v3',worker_id:'w3',s:'2027-02-22',e:'2027-03-05'}]}},
+  put(x){try{localStorage.setItem(this.k,JSON.stringify(x))}catch(e){}},
+  id:()=>Math.random().toString(36).slice(2,9),
+  async load(){const x=this.st();return{mode:x.mode,workers:x.workers.map(({id,name,days})=>({id,name,days})),vac:x.vac}},
+  async adminCheck(){return false},
+  async adminLogin(pw){if(pw!=='demo')throw new Error('Contraseña incorrecta. En la demostración es: demo')},
+  async adminLogout(){},
+  async workerLogin(id,pin){const w=this.st().workers.find(x=>x.id===id);if(!w||w.pin!==pin)throw new Error('PIN incorrecto.')},
+  async saveWorker(w){const x=this.st();w.name=w.name.trim();
+    if(x.workers.some(o=>o.id!==w.id&&o.name.toLowerCase()===w.name.toLowerCase()))throw new Error('Ya existe un trabajador con ese nombre.');
+    if(w.pin&&!/^\d{4}$/.test(w.pin))throw new Error('El PIN debe tener 4 dígitos.');
+    if(w.id){const o=x.workers.find(q=>q.id===w.id);o.name=w.name;o.days=w.days;if(w.pin)o.pin=w.pin}
+    else{if(!w.pin)throw new Error('Asigna un PIN de 4 dígitos al trabajador.');x.workers.push({id:'w'+this.id(),name:w.name,days:w.days,pin:w.pin})}
+    this.put(x)},
+  async deleteWorker(id){const x=this.st();x.workers=x.workers.filter(w=>w.id!==id);x.vac=x.vac.filter(v=>v.worker_id!==id);this.put(x)},
+  async setMode(m){const x=this.st();x.mode=m;this.put(x)},
+  async saveVac(v){const x=this.st();
+    if(role.type==='worker'){const w=x.workers.find(q=>q.id===role.id);if(!w||w.pin!==role.pin)throw new Error('PIN incorrecto.');v.worker_id=role.id;if(v.id&&!x.vac.some(o=>o.id===v.id&&o.worker_id===role.id))throw new Error('Esa solicitud no es tuya.')}
+    const r=validate(x,v.worker_id,v.s,v.e,v.id);if(r.err.length)throw new Error(r.err[0]);
+    if(v.id)Object.assign(x.vac.find(o=>o.id===v.id),{worker_id:v.worker_id,s:v.s,e:v.e});else x.vac.push({id:'v'+this.id(),worker_id:v.worker_id,s:v.s,e:v.e});
+    this.put(x)},
+  async deleteVac(id){const x=this.st();if(role.type==='worker'&&!x.vac.some(v=>v.id===id&&v.worker_id===role.id))throw new Error('Esa solicitud no es tuya.');x.vac=x.vac.filter(v=>v.id!==id);this.put(x)}
+};
+const api=LIVE?Sheet:Demo;
+
+/* ---------- Vista ---------- */
+function status(t){$('status').textContent=t}
+function setMsg(id,t,cls){const b=$(id);if(!b)return;b.className='msg'+(cls?' '+cls:'');b.textContent=t||''}
+function renderPlanner(){
+  const map={};for(const v of D.vac)for(let d=pd(v.s);d<=pd(v.e);d.setDate(d.getDate()+1))map[iso(d)]=v;
+  const today=iso(new Date()),can=!!role;
+  let h='<div class="row hdr"><span></span><div class="days">'+Array.from({length:31},(_,i)=>'<span class="d">'+((i+1)%5===0||i===0?i+1:'')+'</span>').join('')+'</div></div>';
+  const months=[[2026,11]];for(let m=0;m<12;m++)months.push([2027,m]);
+  for(const[y,m]of months){
+    const dim=new Date(y,m+1,0).getDate();let cells='';
+    for(let i=1;i<=31;i++){
+      if(i>dim){cells+='<span class="d off"></span>';continue}
+      const d=new Date(y,m,i),k=iso(d),wd=d.getDay();
+      if(k<START){cells+='<span class="d past" title="Antes del inicio"></span>';continue}
+      const v=map[k],w=v&&worker(v.worker_id),sel=pick&&pick.s&&k>=pick.s&&k<=(pick.e||pick.s);
+      const tag=can?'button type="button"':'span';
+      cells+='<'+tag+' class="d'+(wd===0||wd===6?' we':'')+(v?' v':'')+(sel?' sel':'')+(k===today?' today':'')+'" data-k="'+k+'"'+(v?' style="background:'+color(v.worker_id)+'"':'')+' title="'+esc(fmt(k)+(w?' · '+w.name:''))+'" aria-label="'+esc(fmt(k)+(w?', '+w.name:', disponible'))+'">'+i+'</'+(can?'button':'span')+'>';
+    }
+    h+='<div class="row"><span class="mn">'+MESES[m]+' '+String(y).slice(2)+'</span><div class="days">'+cells+'</div></div>';
+  }
+  $('planner').innerHTML=h;$('planner').classList.toggle('can',can);
+  $('legend').innerHTML=D.workers.length?D.workers.map(w=>'<span><i class="sw" style="background:'+color(w.id)+'"></i>'+esc(w.name)+'</span>').join('')+'<span><i class="sw" style="background:var(--we)"></i>Fin de semana</span>':'<span class="note">Aún no hay trabajadores cargados.</span>';
+  $('plannerNote').textContent=role?'Toca un día para fijar el inicio y otro para el término.':'Entra con tu nombre y PIN para cargar tus fechas.';
+}
+const opts=sel=>'<option value="">Elegir…</option>'+D.workers.map(w=>'<option value="'+esc(w.id)+'"'+(w.id===sel?' selected':'')+'>'+esc(w.name)+'</option>').join('');
+function renderAccess(){
+  const a=$('access');
+  if(!role){
+    a.innerHTML='<h2>Entrar</h2>'+
+    '<form id="wf"><h3>Trabajador</h3><div class="f3b"><label for="wSel">Tu nombre<select id="wSel" required></select></label><label for="wPin">PIN<input id="wPin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label></div><div class="btns"><button type="submit">Entrar</button></div><div id="wMsg" class="msg"></div></form>'+
+    '<form id="af"><h3>Administrador</h3><label for="aPw">Contraseña<input id="aPw" type="password" required autocomplete="current-password"></label><div class="btns"><button type="submit" class="ghost">Entrar como administrador</button></div><div id="aMsg" class="msg"></div></form>';
+  }else if(role.type==='worker'){
+    a.innerHTML='<div class="who"><h2 style="margin:0" id="wName"></h2><button type="button" class="ghost sm" id="logout">Salir</button></div><div class="figs" id="wFigs"></div><p class="note">Solo el administrador puede cambiar tu nombre o tus días. Si algo está mal, avísale.</p>';
+  }else{
+    a.innerHTML='<div class="who"><h2 style="margin:0">Administrador</h2><button type="button" class="ghost sm" id="logout">Salir</button></div>'+
+    '<form id="pf"><h3 id="pfTitle">Agregar trabajador</h3><div class="f3"><label for="pName">Nombre<input id="pName" required maxlength="60" autocomplete="off"></label><label for="pDays">Días que tiene<input id="pDays" type="number" min="0" max="365" step="0.5" required inputmode="decimal"></label><label for="pPin">PIN<input id="pPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 dígitos"></label></div><div class="btns"><button type="submit" id="pSave">Agregar</button><button type="button" class="ghost" id="pCancel" hidden>Cancelar</button></div><div id="pMsg" class="msg"></div></form>'+
+    '<label style="display:flex;align-items:center;gap:8px;margin-bottom:14px">Descontar<select id="mode" style="width:auto"><option value="habiles">días hábiles (lun–vie)</option><option value="corridos">días corridos</option></select></label>'+
+    '<div id="wTable"></div>';
+  }
+}
+function renderVacPanel(){
+  const p=$('vacPanel');
+  if(!role){p.innerHTML='<h2>Vacaciones cargadas</h2><div id="vList"></div>';return}
+  p.innerHTML='<h2>'+(role.type==='admin'?'Cargar vacaciones':'Mis vacaciones')+'</h2><form id="vf">'+
+    (role.type==='admin'?'<label for="vPerson">Trabajador<select id="vPerson" required></select></label>':'')+
+    '<div class="f2"><label for="vStart">Desde<input id="vStart" type="date" min="'+START+'" max="'+END+'" required></label><label for="vEnd">Hasta<input id="vEnd" type="date" min="'+START+'" max="'+END+'" required></label></div>'+
+    '<div id="check" class="msg">Elige las fechas para revisar disponibilidad.</div><div class="btns"><button type="submit" id="vSave" disabled>Guardar vacaciones</button><button type="button" class="ghost" id="vCancel" hidden>Cancelar edición</button></div></form><div id="vList"></div>'+
+    (role.type==='admin'?'<div class="btns" style="margin-top:12px"><button type="button" class="ghost sm" id="xlsx">Descargar Excel</button><span class="note" id="csvMsg"></span></div>':'');
+}
+function renderData(){
+  renderPlanner();
+  $('modeBox').textContent='Se descuentan '+(D.mode==='corridos'?'días corridos':'días hábiles (lun–vie)')+'.';
+  if($('wSel')){const v=$('wSel').value;$('wSel').innerHTML=opts(v)}
+  if($('vPerson')){const v=$('vPerson').value;$('vPerson').innerHTML=opts(v)}
+  if($('mode'))$('mode').value=D.mode;
+  if(role&&role.type==='worker'){const w=worker(role.id);if(!w){logout();return}
+    const u=used(D,w.id),l=num(w.days-u);$('wName').textContent=w.name;
+    $('wFigs').innerHTML='<div><b>'+num(w.days)+'</b><span>Días que tienes</span></div><div><b>'+u+'</b><span>Cargados</span></div><div><b'+(l<0?' class="bad"':'')+'>'+l+'</b><span>Te quedan</span></div>'}
+  if($('wTable')){
+    $('wTable').innerHTML=!D.workers.length?'<p class="empty">Aún no hay trabajadores. Agrega al menos dos.</p>':'<div class="tw"><table><thead><tr><th>Nombre</th><th class="n">Tiene</th><th class="n">Usa</th><th class="n">Quedan</th><th></th></tr></thead><tbody>'+D.workers.map(w=>{
+      const u=used(D,w.id),l=num(w.days-u),pc=w.days?Math.min(100,u/w.days*100):0;
+      return '<tr><td><i class="sw" style="background:'+color(w.id)+'"></i>'+esc(w.name)+'<div class="bar"><i style="width:'+pc+'%;background:'+color(w.id)+'"></i></div></td><td class="n">'+num(w.days)+'</td><td class="n">'+u+'</td><td class="n'+(l<0?' bad':'')+'">'+l+'</td><td class="n"><button type="button" class="ghost sm" data-ew="'+esc(w.id)+'">Editar</button> <button type="button" class="ghost sm" data-dw="'+esc(w.id)+'">Quitar</button></td></tr>'}).join('')+'</tbody></table></div>';
+  }
+  const mine=role&&role.type==='worker',list=D.vac.filter(v=>!mine||v.worker_id===role.id).sort((a,b)=>a.s<b.s?-1:1),act=!!role;
+  $('vList').innerHTML=!list.length?'<p class="empty">'+(mine?'Aún no cargas vacaciones.':'Sin vacaciones cargadas.')+'</p>':'<div class="tw"><table><thead><tr>'+(mine?'':'<th>Trabajador</th>')+'<th>Desde</th><th>Hasta</th><th class="n">Días</th>'+(act?'<th></th>':'')+'</tr></thead><tbody>'+list.map(v=>{const w=worker(v.worker_id);
+    return '<tr>'+(mine?'':'<td><i class="sw" style="background:'+color(v.worker_id)+'"></i>'+esc(w?w.name:'¿?')+'</td>')+'<td class="nw">'+fmt(v.s)+'</td><td class="nw">'+fmt(v.e)+'</td><td class="n">'+count(v.s,v.e,D.mode)+'</td>'+(act?'<td class="n"><button type="button" class="ghost sm" data-ev="'+esc(v.id)+'">Editar</button> <button type="button" class="ghost sm" data-dv="'+esc(v.id)+'">Quitar</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+  renderCheck();
+}
+function curWorker(){return role&&role.type==='worker'?role.id:($('vPerson')?$('vPerson').value:'')}
+function renderCheck(){
+  const box=$('check');if(!box)return;
+  const wid=curWorker(),s=$('vStart').value,e=$('vEnd').value;
+  if(!s&&!e){box.className='msg';box.textContent='Elige las fechas para revisar disponibilidad.';$('vSave').disabled=true;return}
+  const r=validate(D,wid,s,e,editV);
+  if(r.err.length){box.className='msg err';box.innerHTML='<ul>'+r.err.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';$('vSave').disabled=true}
+  else{const w=worker(wid);box.className='msg good';box.textContent='Disponible: '+r.n+' día(s) '+(D.mode==='corridos'?'corridos':'hábiles')+' ('+r.cal+' corridos). '+(role.type==='worker'?'Te quedarían ':'A '+w.name+' le quedarían ')+num(w.days-used(D,wid,editV)-r.n)+'.';$('vSave').disabled=busy}
+}
+function renderAll(){renderAccess();renderVacPanel();renderData()}
+function resetW(){editW=null;if(!$('pf'))return;$('pf').reset();$('pfTitle').textContent='Agregar trabajador';$('pSave').textContent='Agregar';$('pPin').placeholder='4 dígitos';$('pCancel').hidden=true}
+function resetV(){editV=null;pick=null;if(!$('vf'))return;$('vStart').value='';$('vEnd').value='';$('vSave').textContent='Guardar vacaciones';$('vCancel').hidden=true}
+async function refresh(){try{D=await api.load();status(LIVE?'Conectado. Datos al día.':'Modo demostración.')}catch(e){status('No se pudieron cargar los datos: '+clean(e.message))}renderData()}
+async function act(fn,msgId){if(busy)return;busy=true;document.querySelectorAll('form button[type=submit]').forEach(b=>b.disabled=true);
+  try{await fn();await refresh();return true}catch(e){setMsg(msgId,clean(e.message),'err');return false}
+  finally{busy=false;document.querySelectorAll('form button[type=submit]').forEach(b=>b.disabled=false);renderCheck()}}
+async function logout(){if(role&&role.type==='admin')await api.adminLogout().catch(()=>{});role=null;editW=null;editV=null;pick=null;renderAll()}
+
+/* ---------- Descarga a Excel (.xlsx) ---------- */
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('No se pudo cargar el generador de Excel. Revisa tu internet.'));document.head.appendChild(s)})}
+async function downloadExcel(){
+  $('csvMsg').textContent='Preparando…';
+  try{await loadXlsx()}catch(e){$('csvMsg').textContent=e.message;return}
+  const unidad=D.mode==='corridos'?'Días corridos':'Días hábiles';
+  const vac=[['Trabajador','Desde','Hasta',unidad]].concat(D.vac.slice().sort((a,b)=>a.s<b.s?-1:1).map(v=>{const w=worker(v.worker_id);return[w?w.name:'',pd(v.s),pd(v.e),count(v.s,v.e,D.mode)]}));
+  const trab=[['Nombre','Días que tiene','Usados','Quedan']].concat(D.workers.map(w=>{const u=used(D,w.id);return[w.name,num(w.days),u,num(w.days-u)]}));
+  const wb=XLSX.utils.book_new();
+  const s1=XLSX.utils.aoa_to_sheet(vac,{cellDates:true,dateNF:'dd/mm/yyyy'});s1['!cols']=[{wch:26},{wch:12},{wch:12},{wch:13}];
+  const s2=XLSX.utils.aoa_to_sheet(trab);s2['!cols']=[{wch:26},{wch:14},{wch:10},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,s1,'Vacaciones');XLSX.utils.book_append_sheet(wb,s2,'Trabajadores');
+  XLSX.writeFile(wb,'vacaciones-2027.xlsx');$('csvMsg').textContent='Descargado.';
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target.id;
+  if(f==='wf'){const id=$('wSel').value,pin=$('wPin').value.trim();if(!id){setMsg('wMsg','Elige tu nombre.','err');return}
+    await act(async()=>{await api.workerLogin(id,pin);role={type:'worker',id,pin};renderAll()},'wMsg')}
+  if(f==='af'){const pw=$('aPw').value;
+    await act(async()=>{await api.adminLogin(pw);role={type:'admin'};renderAll()},'aMsg')}
+  if(f==='pf'){const name=$('pName').value.trim(),days=Number($('pDays').value),pin=$('pPin').value.trim();
+    if(!name||!(days>=0)){setMsg('pMsg','Completa nombre y días.','err');return}
+    if(pin&&!/^\d{4}$/.test(pin)){setMsg('pMsg','El PIN debe tener 4 dígitos.','err');return}
+    if(!editW&&!pin){setMsg('pMsg','Asigna un PIN de 4 dígitos al trabajador.','err');return}
+    const was=editW;if(await act(()=>api.saveWorker({id:editW,name,days,pin}),'pMsg')){resetW();setMsg('pMsg',was?'Cambios guardados.':'Trabajador agregado. Entrégale su PIN: '+(pin||''),'good')}}
+  if(f==='vf'){const v={id:editV,worker_id:curWorker(),s:$('vStart').value,e:$('vEnd').value};
+    if(validate(D,v.worker_id,v.s,v.e,editV).err.length){renderCheck();return}
+    if(await act(()=>api.saveVac(v),'check')){resetV();renderPlanner();renderCheck();setMsg('check','Vacaciones guardadas.','good')}}
+});
+document.addEventListener('input',ev=>{if(['vPerson','vStart','vEnd'].includes(ev.target.id)){pick=null;renderCheck()}});
+document.addEventListener('change',ev=>{if(ev.target.id==='mode')act(()=>api.setMode(ev.target.value),'pMsg')});
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.id==='logout'){logout();return}
+  if(t.id==='pCancel'){resetW();setMsg('pMsg','');return}
+  if(t.id==='vCancel'){resetV();renderPlanner();renderCheck();return}
+  if(t.id==='xlsx'){await downloadExcel();return}
+  if(t.dataset.k&&role&&$('vStart')){const k=t.dataset.k;
+    if(!pick||pick.e){pick={s:k};$('vStart').value=k;$('vEnd').value=''}else if(k<pick.s){pick={s:k};$('vStart').value=k}else{pick.e=k;$('vEnd').value=k}
+    renderPlanner();renderCheck();return}
+  if(t.dataset.ew){const w=worker(t.dataset.ew);if(!w)return;editW=w.id;$('pName').value=w.name;$('pDays').value=w.days;$('pPin').value='';$('pPin').placeholder='Vacío = mantener';$('pfTitle').textContent='Editar trabajador';$('pSave').textContent='Guardar cambios';$('pCancel').hidden=false;setMsg('pMsg','');$('pName').focus();return}
+  if(t.dataset.dw){const w=worker(t.dataset.dw);if(!w)return;const n=D.vac.filter(v=>v.worker_id===w.id).length;
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=n?'¿Quitar y sus '+n+' solicitudes?':'¿Seguro?';return}
+    if(await act(()=>api.deleteWorker(w.id),'pMsg')){if(editW===w.id)resetW();setMsg('pMsg','Trabajador quitado.','good')}return}
+  if(t.dataset.ev){const v=D.vac.find(x=>x.id===t.dataset.ev);if(!v)return;editV=v.id;if($('vPerson'))$('vPerson').value=v.worker_id;$('vStart').value=v.s;$('vEnd').value=v.e;pick={s:v.s,e:v.e};$('vSave').textContent='Guardar cambios';$('vCancel').hidden=false;renderPlanner();renderCheck();$('vStart').focus();return}
+  if(t.dataset.dv){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='¿Seguro?';return}
+    const id=t.dataset.dv;if(await act(()=>api.deleteVac(id),'check')){if(editV===id)resetV();renderPlanner();renderCheck()}}
+});
+
+/* ---------- Inicio ---------- */
+if(!LIVE)$('banner').innerHTML='<div class="banner">Modo demostración: los datos quedan solo en este navegador. Administrador: contraseña <b>demo</b>. PIN de ejemplo: Ana 1111, Carlos 2222, Daniela 3333. Para usarla en serio, conecta la planilla de Google (ver LEEME.md).</div>';
+renderAll();
+(async()=>{await refresh();if(await api.adminCheck()){role={type:'admin'};renderAll()}})();
+if(LIVE)setInterval(()=>{if(!busy&&!document.hidden)refresh()},60000);
+}
+</script>
+</body>
+</html>
