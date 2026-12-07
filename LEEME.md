@@ -5,8 +5,10 @@ La página vive en **GitHub Pages** y los datos en una **planilla de Google Shee
 
 ## Reglas
 
-- Nunca hay dos personas de vacaciones el mismo día, así siempre queda alguien en el trabajo.
 - Cada solicitud dura como máximo 3 semanas (21 días corridos).
+- Dos personas pueden coincidir de vacaciones, pero solo en hasta el **30% de los días de cada solicitud**. La regla vale para las dos solicitudes. Por ejemplo, unas vacaciones de 10 días pueden compartir como máximo 3 días con otra persona, y unas de 3 días no pueden compartir ninguno.
+- Nunca puede haber 3 personas de vacaciones el mismo día.
+- En el calendario, los días compartidos se ven con los colores de las dos personas.
 - Nadie puede usar más días de los que tiene.
 - Se descuentan días hábiles (lunes a viernes). El administrador puede cambiarlo a días corridos.
 
@@ -104,4 +106,4 @@ Mientras `config.js` no tenga la URL, la app funciona sola y guarda los datos so
 
 - **Todos ven el calendario.** Quien tenga el enlace ve los nombres y las fechas de vacaciones, pero no los PIN.
 - **Cada acción tarda uno o dos segundos.** Es lo normal de un script de Google. La app se actualiza sola cada minuto.
-- **El período y el tope están fijos en el código.** Para cambiarlos, edita `START`, `END` y `MAXCAL` en `index.html`, y `PERIODO_INICIO`, `PERIODO_FIN` y `MAX_CORRIDOS` en `google-apps-script.js`.
+- **El período y el tope están fijos en el código.** Para cambiarlos, edita `START`, `END`, `MAXCAL` y `MAX_SHARE` (el 30%) en `index.html`, y `PERIODO_INICIO`, `PERIODO_FIN`, `MAX_CORRIDOS` y `MAX_CRUCE` en `google-apps-script.js`.

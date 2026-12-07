@@ -88,8 +88,8 @@ th.n{text-align:right}
 <body>
 <header class="band"><div class="wrap">
 <h1>Vacaciones 2027</h1>
-<p class="sub">Del 7 dic 2026 al 31 dic 2027. Nunca dos personas fuera al mismo tiempo, así siempre queda alguien en el trabajo.</p>
-<div class="rules"><span><b>Máx. 3 semanas</b> (21 días corridos) por solicitud</span><span><b>Sin fechas cruzadas</b> entre personas</span><span><b>No superar</b> los días que tiene cada uno</span></div>
+<p class="sub">Del 7 dic 2026 al 31 dic 2027. Dos personas pueden coincidir solo en parte de sus vacaciones, así el equipo nunca queda corto.</p>
+<div class="rules"><span><b>Máx. 3 semanas</b> (21 días corridos) por solicitud</span><span><b>Cruce de hasta 30%</b> de cada solicitud con otra persona</span><span><b>Nunca 3 personas</b> fuera el mismo día</span><span><b>No superar</b> los días que tiene cada uno</span></div>
 <div class="stat"><span id="status">Cargando…</span><span id="modeBox"></span></div>
 <div id="banner"></div>
 </div></header>
@@ -105,7 +105,7 @@ th.n{text-align:right}
 <script src="config.js"></script>
 <script>
 {
-const START='2026-12-07',END='2027-12-31',MAXCAL=21;
+const START='2026-12-07',END='2027-12-31',MAXCAL=21,MAX_SHARE=0.3;
 const COLORS=['#2f5bea','#1a9e5c','#f28c00','#8e44d9','#0097a7','#d81b78','#795548','#5b8c00','#c0392b','#34495e','#e67e22','#16a085'];
 const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const $=id=>document.getElementById(id);
@@ -128,6 +128,24 @@ const worker=id=>D.workers.find(w=>w.id===id);
 const color=id=>COLORS[Math.max(0,D.workers.findIndex(w=>w.id===id))%COLORS.length];
 function count(s,e,mode){let n=0;for(let d=pd(s);d<=pd(e);d.setDate(d.getDate()+1)){const w=d.getDay();if(mode==='corridos'||(w>0&&w<6))n++}return n}
 const used=(data,id,skip)=>data.vac.filter(v=>v.worker_id===id&&v.id!==skip).reduce((a,v)=>a+count(v.s,v.e,data.mode),0);
+/* Cruces: como máximo 2 personas fuera el mismo día, y solo el 30% de cada solicitud puede coincidir con otra. */
+const calLen=(s,e)=>Math.round((pd(e)-pd(s))/864e5)+1;
+const nameOf=(data,id)=>{const q=data.workers.find(x=>x.id===id);return q?q.name:'otra persona'};
+function overlapErrors(data,wid,s,e,skip){
+  const err=[],others=data.vac.filter(v=>v.id!==skip&&v.s<=e&&v.e>=s);
+  const own=others.find(v=>v.worker_id===wid);
+  if(own)return['Ya tiene vacaciones del '+fmt(own.s)+' al '+fmt(own.e)+'.'];
+  const len=calLen(s,e),max=Math.floor(len*MAX_SHARE);let shared=0;const full=[];
+  for(let d=pd(s);d<=pd(e);d.setDate(d.getDate()+1)){const k=iso(d),who=others.filter(v=>v.s<=k&&v.e>=k);if(who.length>=2)full.push(k);if(who.length)shared++}
+  if(full.length)err.push('El '+fmt(full[0])+' ya hay 2 personas de vacaciones: nunca pueden faltar 3 a la vez.');
+  else if(shared>max)err.push('Coincide '+shared+' día(s) con '+[...new Set(others.map(v=>nameOf(data,v.worker_id)))].join(' y ')+'. Solo puede coincidir el 30% de la solicitud: '+max+' de '+len+' días.');
+  if(!err.length)for(const o of others){
+    const lo=calLen(o.s,o.e),mo=Math.floor(lo*MAX_SHARE);let so=0;
+    for(let d=pd(o.s);d<=pd(o.e);d.setDate(d.getDate()+1)){const k=iso(d);if((k>=s&&k<=e)||data.vac.some(v=>v.id!==o.id&&v.id!==skip&&v.s<=k&&v.e>=k))so++}
+    if(so>mo){err.push('Las vacaciones de '+nameOf(data,o.worker_id)+' ('+fmt(o.s)+' al '+fmt(o.e)+') quedarían con '+so+' día(s) compartidos. Para esa solicitud el máximo es '+mo+' (30% de '+lo+' días).');break}
+  }
+  return err;
+}
 function validate(data,wid,s,e,skip){
   const err=[],w=data.workers.find(x=>x.id===wid);
   if(!w)err.push('Elige un trabajador.');
@@ -138,7 +156,7 @@ function validate(data,wid,s,e,skip){
   if(cal>MAXCAL)err.push('Son '+cal+' días corridos: el tope es 3 semanas (21 días corridos).');
   if(n===0)err.push('El rango no incluye días que descontar.');
   if(data.workers.length<2)err.push('Debe haber al menos 2 trabajadores para que siempre quede alguien en el trabajo.');
-  for(const v of data.vac){if(v.id===skip)continue;if(s<=v.e&&e>=v.s){const q=data.workers.find(x=>x.id===v.worker_id);err.push((v.worker_id===wid?'Ya tiene':'Se cruza con '+(q?q.name:'otra persona')+':')+' vacaciones del '+fmt(v.s)+' al '+fmt(v.e)+'.')}}
+  if(s<=e&&cal<=MAXCAL)err.push(...overlapErrors(data,wid,s,e,skip));
   if(w){const left=num(w.days-used(data,wid,skip));if(n>left)err.push(w.name+' tiene '+left+' día(s) disponibles y esta solicitud usa '+n+'.')}
   return{err,n,cal};
 }
@@ -198,7 +216,7 @@ const api=LIVE?Sheet:Demo;
 function status(t){$('status').textContent=t}
 function setMsg(id,t,cls){const b=$(id);if(!b)return;b.className='msg'+(cls?' '+cls:'');b.textContent=t||''}
 function renderPlanner(){
-  const map={};for(const v of D.vac)for(let d=pd(v.s);d<=pd(v.e);d.setDate(d.getDate()+1))map[iso(d)]=v;
+  const map={};for(const v of D.vac)for(let d=pd(v.s);d<=pd(v.e);d.setDate(d.getDate()+1))(map[iso(d)]=map[iso(d)]||[]).push(v);
   const today=iso(new Date()),can=!!role;
   let h='<div class="row hdr"><span></span><div class="days">'+Array.from({length:31},(_,i)=>'<span class="d">'+((i+1)%5===0||i===0?i+1:'')+'</span>').join('')+'</div></div>';
   const months=[[2026,11]];for(let m=0;m<12;m++)months.push([2027,m]);
@@ -208,14 +226,16 @@ function renderPlanner(){
       if(i>dim){cells+='<span class="d off"></span>';continue}
       const d=new Date(y,m,i),k=iso(d),wd=d.getDay();
       if(k<START){cells+='<span class="d past" title="Antes del inicio"></span>';continue}
-      const v=map[k],w=v&&worker(v.worker_id),sel=pick&&pick.s&&k>=pick.s&&k<=(pick.e||pick.s);
+      const vs=map[k]||[],v=vs.length>0,names=vs.map(x=>{const q=worker(x.worker_id);return q?q.name:'¿?'}).join(' y '),w=names?{name:names}:null;
+      const bg=vs.length>1?'linear-gradient(135deg,'+color(vs[0].worker_id)+' 50%,'+color(vs[1].worker_id)+' 50%)':v?color(vs[0].worker_id):'';
+      const sel=pick&&pick.s&&k>=pick.s&&k<=(pick.e||pick.s);
       const tag=can?'button type="button"':'span';
-      cells+='<'+tag+' class="d'+(wd===0||wd===6?' we':'')+(v?' v':'')+(sel?' sel':'')+(k===today?' today':'')+'" data-k="'+k+'"'+(v?' style="background:'+color(v.worker_id)+'"':'')+' title="'+esc(fmt(k)+(w?' · '+w.name:''))+'" aria-label="'+esc(fmt(k)+(w?', '+w.name:', disponible'))+'">'+i+'</'+(can?'button':'span')+'>';
+      cells+='<'+tag+' class="d'+(wd===0||wd===6?' we':'')+(v?' v':'')+(sel?' sel':'')+(k===today?' today':'')+'" data-k="'+k+'"'+(v?' style="background:'+bg+'"':'')+' title="'+esc(fmt(k)+(w?' · '+w.name:''))+'" aria-label="'+esc(fmt(k)+(w?', '+w.name:', disponible'))+'">'+i+'</'+(can?'button':'span')+'>';
     }
     h+='<div class="row"><span class="mn">'+MESES[m]+' '+String(y).slice(2)+'</span><div class="days">'+cells+'</div></div>';
   }
   $('planner').innerHTML=h;$('planner').classList.toggle('can',can);
-  $('legend').innerHTML=D.workers.length?D.workers.map(w=>'<span><i class="sw" style="background:'+color(w.id)+'"></i>'+esc(w.name)+'</span>').join('')+'<span><i class="sw" style="background:var(--we)"></i>Fin de semana</span>':'<span class="note">Aún no hay trabajadores cargados.</span>';
+  $('legend').innerHTML=D.workers.length?D.workers.map(w=>'<span><i class="sw" style="background:'+color(w.id)+'"></i>'+esc(w.name)+'</span>').join('')+'<span><i class="sw" style="background:var(--we)"></i>Fin de semana</span><span><i class="sw" style="background:linear-gradient(135deg,#888 50%,#ccc 50%)"></i>Día compartido por 2</span>':'<span class="note">Aún no hay trabajadores cargados.</span>';
   $('plannerNote').textContent=role?'Toca un día para fijar el inicio y otro para el término.':'Entra con tu nombre y PIN para cargar tus fechas.';
 }
 const opts=sel=>'<option value="">Elegir…</option>'+D.workers.map(w=>'<option value="'+esc(w.id)+'"'+(w.id===sel?' selected':'')+'>'+esc(w.name)+'</option>').join('');

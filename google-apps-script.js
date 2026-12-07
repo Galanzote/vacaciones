@@ -6,7 +6,7 @@
  * Reglas que se revisan aquí (nadie puede saltárselas desde el navegador):
  *   - período 07/12/2026 al 31/12/2027
  *   - máximo 21 días corridos (3 semanas) por solicitud
- *   - nunca dos personas de vacaciones el mismo día
+ *   - dos personas pueden coincidir solo en el 30% de cada solicitud, y nunca 3 el mismo día
  *   - no superar los días que tiene cada trabajador
  *   - cada trabajador solo carga y cambia SUS fechas, con su PIN
  *   - solo el administrador crea trabajadores, sus días y sus PIN
@@ -15,6 +15,7 @@
 const PERIODO_INICIO = '2026-12-07';
 const PERIODO_FIN = '2027-12-31';
 const MAX_CORRIDOS = 21;
+const MAX_CRUCE = 0.3;   // parte de cada solicitud que puede coincidir con otra persona
 const PIN_MAX_INTENTOS = 5;
 const ADMIN_MAX_INTENTOS = 10;
 const BLOQUEO_MS = 15 * 60 * 1000;
@@ -215,17 +216,42 @@ function validar_(trab, vacs, wid, s, e, saltar) {
   const m = modo_();
   const n = contar_(s, e, m);
   if (n === 0) throw fallo_('El rango no incluye días que descontar.');
-  const choque = vacs.filter(v => v.id !== saltar && v.s <= e && v.e >= s).sort((a, b) => a.s < b.s ? -1 : 1)[0];
-  if (choque) {
-    if (choque.wid === wid) throw fallo_('Ya tiene vacaciones del ' + corta_(choque.s) + ' al ' + corta_(choque.e) + '.');
-    const q = trab.find(x => x.id === choque.wid);
-    throw fallo_('Se cruza con ' + (q ? q.name : 'otra persona') + ': vacaciones del ' + corta_(choque.s) + ' al ' + corta_(choque.e) + '.');
-  }
+  revisarCruces_(trab, vacs, wid, s, e, saltar);
   const usados = vacs.filter(v => v.wid === wid && v.id !== saltar).reduce((a, v) => a + contar_(v.s, v.e, m), 0);
   const quedan = Math.round((w.days - usados) * 10) / 10;
   if (n > quedan) throw fallo_(w.name + ' tiene ' + quedan + ' día(s) disponibles y esta solicitud usa ' + n + '.');
   return n;
 }
+
+// Como máximo 2 personas fuera el mismo día, y solo el 30% de cada solicitud puede coincidir con otra.
+function revisarCruces_(trab, vacs, wid, s, e, saltar) {
+  const nombre = id => { const q = trab.find(x => x.id === id); return q ? q.name : 'otra persona'; };
+  const otras = vacs.filter(v => v.id !== saltar && v.s <= e && v.e >= s);
+  const propia = otras.find(v => v.wid === wid);
+  if (propia) throw fallo_('Ya tiene vacaciones del ' + corta_(propia.s) + ' al ' + corta_(propia.e) + '.');
+  const largo = largo_(s, e), max = Math.floor(largo * MAX_CRUCE);
+  let compartidos = 0;
+  for (let d = aFecha_(s), fin = aFecha_(e); d <= fin; d.setDate(d.getDate() + 1)) {
+    const k = iso_(d), quienes = otras.filter(v => v.s <= k && v.e >= k);
+    if (quienes.length >= 2) throw fallo_('El ' + corta_(k) + ' ya hay 2 personas de vacaciones: nunca pueden faltar 3 a la vez.');
+    if (quienes.length) compartidos++;
+  }
+  if (compartidos > max) {
+    const nombres = otras.map(v => nombre(v.wid)).filter((x, i, a) => a.indexOf(x) === i).join(' y ');
+    throw fallo_('Coincide ' + compartidos + ' día(s) con ' + nombres + '. Solo puede coincidir el 30% de la solicitud: ' + max + ' de ' + largo + ' días.');
+  }
+  otras.forEach(o => {
+    const lo = largo_(o.s, o.e), mo = Math.floor(lo * MAX_CRUCE);
+    let so = 0;
+    for (let d = aFecha_(o.s), fin = aFecha_(o.e); d <= fin; d.setDate(d.getDate() + 1)) {
+      const k = iso_(d);
+      if ((k >= s && k <= e) || vacs.some(v => v.id !== o.id && v.id !== saltar && v.s <= k && v.e >= k)) so++;
+    }
+    if (so > mo) throw fallo_('Las vacaciones de ' + nombre(o.wid) + ' (' + corta_(o.s) + ' al ' + corta_(o.e) + ') quedarían con ' + so + ' día(s) compartidos. Para esa solicitud el máximo es ' + mo + ' (30% de ' + lo + ' días).');
+  });
+}
+function largo_(s, e) { return Math.round((aFecha_(e) - aFecha_(s)) / 864e5) + 1; }
+function iso_(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
 function contar_(s, e, m) {
   let n = 0;
