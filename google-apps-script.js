@@ -7,6 +7,7 @@
  *   - período 07/12/2026 al 31/12/2027
  *   - máximo 21 días corridos (3 semanas) por solicitud
  *   - dos personas pueden coincidir solo en el 30% de cada solicitud, y nunca 3 el mismo día
+ *   - el gerente (columna Gerente = SI) no cuenta para los cruces
  *   - no superar los días que tiene cada trabajador
  *   - cada trabajador solo carga y cambia SUS fechas, con su PIN
  *   - solo el administrador crea trabajadores, sus días y sus PIN
@@ -23,7 +24,7 @@ const BLOQUEO_MS = 15 * 60 * 1000;
 const HOJA_TRAB = 'Trabajadores';
 const HOJA_VAC = 'Vacaciones';
 // Columnas: las visibles primero; las de seguridad quedan ocultas.
-const COL_TRAB = ['ID', 'Nombre', 'Días que tiene', 'Usados', 'Quedan', 'PIN (cifrado)', 'Sal', 'Intentos', 'Bloqueado hasta'];
+const COL_TRAB = ['ID', 'Nombre', 'Días que tiene', 'Usados', 'Quedan', 'PIN (cifrado)', 'Sal', 'Intentos', 'Bloqueado hasta', 'Gerente'];
 const COL_VAC = ['ID', 'Trabajador ID', 'Trabajador', 'Desde', 'Hasta', 'Días descontados', 'Actualizado', 'Por'];
 
 /* ---------- Ejecutar UNA vez desde el editor: crea y ordena las hojas ---------- */
@@ -32,6 +33,7 @@ function instalar() {
   const v = hoja_(HOJA_VAC, COL_VAC);
   t.hideColumns(1); t.hideColumns(6, 4);
   v.hideColumns(1, 2);
+  t.getRange(1, 10).setValue('Gerente');
   t.getRange('C:E').setNumberFormat('0.#');
   v.getRange('D:E').setNumberFormat('dd/mm/yyyy');
   v.getRange('G:G').setNumberFormat('dd/mm/yyyy hh:mm');
@@ -122,12 +124,13 @@ function accion_(d) {
     if (!id) {
       if (!pin) throw fallo_('Asigna un PIN de 4 dígitos al trabajador.');
       const sal = Utilities.getUuid();
-      hoja.appendRow([Utilities.getUuid(), name, days, '', '', hashPin_(pin, sal), sal, 0, '']);
+      hoja.appendRow([Utilities.getUuid(), name, days, '', '', hashPin_(pin, sal), sal, 0, '', d.manager ? 'SI' : '']);
       formulas_(hoja, hoja.getLastRow());
     } else {
       const w = trab.find(x => x.id === id);
       if (!w) throw fallo_('Trabajador no encontrado.');
       hoja.getRange(w.fila, 2, 1, 2).setValues([[name, days]]);
+      if (d.manager !== undefined) hoja.getRange(w.fila, 10).setValue(d.manager ? 'SI' : '');
       if (pin) {
         const sal = Utilities.getUuid();
         hoja.getRange(w.fila, 6, 1, 4).setValues([[hashPin_(pin, sal), sal, 0, '']]);
@@ -164,7 +167,7 @@ function accion_(d) {
 function datos_() {
   return {
     mode: modo_(),
-    workers: trabajadores_().map(w => ({ id: w.id, name: w.name, days: w.days })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    workers: trabajadores_().map(w => ({ id: w.id, name: w.name, days: w.days, manager: w.gerente })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
     vacations: vacaciones_().map(v => ({ id: v.id, worker_id: v.wid, s: v.s, e: v.e })).sort((a, b) => a.s < b.s ? -1 : 1)
   };
 }
@@ -224,11 +227,15 @@ function validar_(trab, vacs, wid, s, e, saltar) {
 }
 
 // Como máximo 2 personas fuera el mismo día, y solo el 30% de cada solicitud puede coincidir con otra.
+// El gerente queda fuera de esta regla: elige cualquier fecha y sus vacaciones no bloquean a los demás.
 function revisarCruces_(trab, vacs, wid, s, e, saltar) {
+  const esGerente = id => trab.some(x => x.id === id && x.gerente);
   const nombre = id => { const q = trab.find(x => x.id === id); return q ? q.name : 'otra persona'; };
-  const otras = vacs.filter(v => v.id !== saltar && v.s <= e && v.e >= s);
-  const propia = otras.find(v => v.wid === wid);
+  const propia = vacs.find(v => v.wid === wid && v.id !== saltar && v.s <= e && v.e >= s);
   if (propia) throw fallo_('Ya tiene vacaciones del ' + corta_(propia.s) + ' al ' + corta_(propia.e) + '.');
+  if (esGerente(wid)) return;
+  vacs = vacs.filter(v => !esGerente(v.wid));
+  const otras = vacs.filter(v => v.id !== saltar && v.s <= e && v.e >= s);
   const largo = largo_(s, e), max = Math.floor(largo * MAX_CRUCE);
   let compartidos = 0;
   for (let d = aFecha_(s), fin = aFecha_(e); d <= fin; d.setDate(d.getDate() + 1)) {
@@ -291,7 +298,8 @@ function trabajadores_() {
   return filas_(HOJA_TRAB, COL_TRAB).map(x => ({
     id: String(x.r[0]), name: String(x.r[1]), days: Number(x.r[2]) || 0,
     hash: String(x.r[5]), sal: String(x.r[6]), intentos: Number(x.r[7]) || 0,
-    bloqueo: x.r[8] instanceof Date ? x.r[8].getTime() : 0, fila: x.fila
+    bloqueo: x.r[8] instanceof Date ? x.r[8].getTime() : 0,
+    gerente: /^s[i\u00ed]$/i.test(String(x.r[9]).trim()), fila: x.fila
   }));
 }
 
